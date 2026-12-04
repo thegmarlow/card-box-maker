@@ -104,7 +104,7 @@ main { display: grid; grid-template-rows: 1fr auto; gap: 16px; min-width: 0; min
           <label for="card_length">Length<span class="unit" data-unit="mm"><input id="card_length" type="number" step="0.1" min="20" max="200"></span></label>
           <label for="card_thickness">Thickness<span class="unit" data-unit="mm"><input id="card_thickness" type="number" step="0.01" min="0.1" max="2" value="0.32"></span></label>
           <label for="card_count">Number of cards<input id="card_count" type="number" step="1" min="1" max="600"></label>
-          <label for="headroom">Headroom<span class="unit" data-unit="mm"><input id="headroom" type="number" step="0.5" min="0" max="20" value="2.5"></span><span class="hint">Space above the deck</span></label>        </div>
+          <label for="headroom">Headroom<span class="unit" data-unit="%"><input id="headroom" type="number" step="1" min="0" max="50" value="8"></span><span class="hint">Of the deck height</span></label>        </div>
       </section>
 
       <section class="card" style="margin-top:16px">
@@ -121,7 +121,7 @@ main { display: grid; grid-template-rows: 1fr auto; gap: 16px; min-width: 0; min
     </form>
     <p class="hint">Designed for PLA with a 0.4 mm nozzle. The files are already turned the right way up: base floor-down, lid top-down. No supports needed.</p>
     <p class="hint">Card sizes and counts come from the <a href="https://sleevekings.com" target="_blank" rel="noopener">Sleeve Kings</a> sleeve guide. Printings vary, so measure a card if the fit matters. Card counts don't include bonus or promotional cards that may come with a deck; add them to the number of cards if you want room for them.</p>
-    <p class="hint">Headroom of 2.5 mm is a good default. Worn cards stack thicker than new ones, so a worn deck may need more. There's also 0.5 mm per side around the cards.</p>
+    <p class="hint">Headroom of 8% is a good default (about 2.5 mm for a 94-card deck). Worn cards stack thicker than new ones, so a worn deck may need more. There's also 0.5 mm per side around the cards.</p>
   </aside>
 
   <main>
@@ -358,7 +358,7 @@ function drawClearance(r, p) {
   // bracket each band; labels are pushed apart (bottom up) so thin bands stay readable
   const lx = x0 + by + fs * 0.6, st = `fill:none;stroke:var(--muted);stroke-width:${fs * 0.08}`;
   let ly = Infinity;
-  for (const [y, h, label] of [[iy - deck, deck, `${f(deck)} mm deck`], [y0, head, `${f(head)} mm headroom`]]) {
+  for (const [y, h, label] of [[iy - deck, deck, `${f(deck)} mm deck`], [y0, head, `${f(head)} mm headroom (${p.headroom}%)`]]) {
     ly = Math.min(y + h / 2, ly - fs * 1.3);
     s += `<path d="M${lx} ${y}h${fs * 0.4}v${h}h${-fs * 0.4}M${lx + fs * 0.4} ${y + h / 2}L${lx + fs * 1.2} ${ly}h${fs * 0.3}" style="${st}"/>`
       + text(lx + fs * 1.7, ly, label, "start");

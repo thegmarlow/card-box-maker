@@ -17,7 +17,7 @@ deboss_depth = 0.6;
 /* [Fit - PLA calibration knobs] */
 card_gap = 1.0;        // per side around cards: worn cards fray, splay and print sizes are nominal
 headroom = 1.0;        // fixed extra height above the stack
-worn_allowance = 10;   // % extra stack height: worn, bowed cards stack ~10% thicker than new ones
+worn_allowance = 5;    // % extra stack height: worn, bowed cards stack thicker than new ones
 slide_clearance = 0.2; // per side, lid inner to base outer
 detent_interference = 0.5; // how far ridges overlap the lid wall; raise = tighter snap
 snap_preload = 0.15;   // how far the closed lid still presses the ridge; raise if it rattles, lower if it won't seat
@@ -75,7 +75,8 @@ edge_round = wall/2 - 0.05;                     // rounds the notched wall ends 
 
 echo(str("Cards: ", cw, "x", cl, " x", cn, " @", ct, " mm"));
 echo(str("Base ", base_out.x, " x ", base_out.y, " x ", base_h, " | Lid ", lid_out.x, " x ", lid_out.y, " x ", lid_h));
-echo(str("Snap: interference ", interf, " mm, preload ", snap_preload, " mm, at x ", detent_x));
+echo(str("Pocket ", pocket.x, " x ", pocket.y, " x ", pocket_d));
+echo(str("Snap:interference ", interf, " mm, preload ", snap_preload, " mm, at x ", detent_x));
 
 // ---------- helpers ----------
 module rrect(size, r) offset(r) square([size.x - 2*r, size.y - 2*r], center=true);

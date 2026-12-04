@@ -66,6 +66,9 @@ main { display: grid; grid-template-rows: 1fr auto; gap: 16px; min-width: 0; min
 .downloads { display: flex; flex-direction: column; gap: 6px; justify-content: center; }
 .downloads { align-items: center; }
 .downloads .primary { padding: 10px 28px; white-space: nowrap; }
+.clearance { grid-column: 1 / -1; margin: 0; }
+.clearance svg { display: block; width: 100%; height: auto; max-height: 240px; }
+.clearance figcaption { font-size: 12px; color: var(--muted); }
 .warn { grid-column: 1 / -1; background: var(--warn-bg); color: var(--warn-fg); border-radius: 8px; padding: 8px 12px; font-size: 13px; }
 @media (max-width: 900px) {
   .app { grid-template-columns: 1fr; }
@@ -101,6 +104,7 @@ main { display: grid; grid-template-rows: 1fr auto; gap: 16px; min-width: 0; min
           <label for="card_length">Length<span class="unit" data-unit="mm"><input id="card_length" type="number" step="0.1" min="20" max="200"></span></label>
           <label for="card_thickness">Thickness<span class="unit" data-unit="mm"><input id="card_thickness" type="number" step="0.01" min="0.1" max="2" value="0.32"></span></label>
           <label for="card_count">Number of cards<input id="card_count" type="number" step="1" min="1" max="600"></label>
+          <label for="worn_allowance">Extra stack height<span class="unit" data-unit="%"><input id="worn_allowance" type="number" step="1" min="0" max="30" value="5"></span><span class="hint">For worn cards</span></label>
         </div>
       </section>
 
@@ -111,20 +115,6 @@ main { display: grid; grid-template-rows: 1fr auto; gap: 16px; min-width: 0; min
         </label>
       </section>
 
-      <section class="card" style="margin-top:16px">
-        <details id="fitBox">
-          <summary>Fit and snap settings</summary>
-          <div class="grid2">
-            <label for="slide_clearance">Lid gap<span class="unit" data-unit="mm"><input id="slide_clearance" type="number" step="0.05" min="0" max="1" value="0.2"></span><span class="hint">Per side</span></label>
-            <label for="detent_interference">Snap overlap<span class="unit" data-unit="mm"><input id="detent_interference" type="number" step="0.05" min="0" max="0.8" value="0.5"></span><span class="hint">Higher = firmer</span></label>
-            <label for="snap_preload">Snap preload<span class="unit" data-unit="mm"><input id="snap_preload" type="number" step="0.05" min="0" max="0.4" value="0.15"></span><span class="hint">Raise if it rattles</span></label>
-            <label for="card_gap">Card gap<span class="unit" data-unit="mm"><input id="card_gap" type="number" step="0.1" min="0" max="3" value="1.0"></span><span class="hint">Per side</span></label>
-            <label for="headroom">Headroom<span class="unit" data-unit="mm"><input id="headroom" type="number" step="0.1" min="0" max="10" value="1.0"></span><span class="hint">Above the stack</span></label>
-            <label for="worn_allowance">Worn cards<span class="unit" data-unit="%"><input id="worn_allowance" type="number" step="1" min="0" max="30" value="10"></span><span class="hint">Extra stack height</span></label>
-          </div>
-        </details>
-      </section>
-
       <div style="display:grid;gap:8px;margin-top:16px">
         <button class="primary" id="go" type="submit">Generate box</button>
         <div class="error" id="err" role="alert"></div>
@@ -132,7 +122,7 @@ main { display: grid; grid-template-rows: 1fr auto; gap: 16px; min-width: 0; min
     </form>
     <p class="hint">Designed for PLA with a 0.4 mm nozzle. The files are already turned the right way up: base floor-down, lid top-down. No supports needed.</p>
     <p class="hint">Card sizes and counts come from the <a href="https://sleevekings.com" target="_blank" rel="noopener">Sleeve Kings</a> sleeve guide. Printings vary, so measure a card if the fit matters. Card counts don't include bonus or promotional cards that may come with a deck; add them to the number of cards if you want room for them.</p>
-    <p class="hint">Extra room is built in for worn cards, which fray and stack thicker than new ones: 1 mm per side around the cards, plus 10% of the deck height and 1 mm on top. Change it under Fit and snap settings.</p>
+    <p class="hint">Extra room is built in for worn cards, which fray and stack thicker than new ones: 1 mm per side around the cards, 1 mm on top, plus the extra stack height you set.</p>
   </aside>
 
   <main>
@@ -161,6 +151,10 @@ main { display: grid; grid-template-rows: 1fr auto; gap: 16px; min-width: 0; min
         <button id="export" class="primary" type="button" disabled>Export</button>
         <span class="hint">Base and lid STLs in one .zip</span>
       </div>
+      <figure class="stat clearance">
+        <svg id="clearance" role="img" aria-label="To-scale diagram of the room around the cards"></svg>
+        <figcaption>Room around the cards, to scale. Left: from above. Right: cut across the base.</figcaption>
+      </figure>
     </div>
   </main>
 </div>
@@ -172,7 +166,7 @@ main { display: grid; grid-template-rows: 1fr auto; gap: 16px; min-width: 0; min
 import { zipSync } from "https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js";
 const $ = id => document.getElementById(id);
 const CARD_FIELDS = ["card_width", "card_length", "card_thickness", "card_count"];
-const FIT_FIELDS = ["slide_clearance", "detent_interference", "snap_preload", "card_gap", "headroom", "worn_allowance"];
+const FIT_FIELDS = ["worn_allowance"];   // other fit values use the .scad defaults
 let catalog = [], picked = null, matches = [], active = -1;   // catalog rows: [game, width, length, count]
 
 // ---------- game search ----------
@@ -251,8 +245,10 @@ async function build(p) {
     const num = "([\\d.]+)";
     const dims = b.log.match(new RegExp(`Base ${num} x ${num} x ${num} \\| Lid ${num} x ${num} x ${num}`));
     const snap = b.log.match(/at x ([\d.]+)/);
+    const pocket = b.log.match(new RegExp(`Pocket ${num} x ${num} x ${num}`));
     return {
-      base_stl: b.stl, lid_stl: l.stl, lid: dims.slice(4, 7).map(Number), snap_x: +snap[1],
+      base_stl: b.stl, lid_stl: l.stl, base: dims.slice(1, 4).map(Number), lid: dims.slice(4, 7).map(Number),
+      pocket: pocket.slice(1, 4).map(Number), snap_x: +snap[1],
       warnings: [...b.log.matchAll(/ECHO: "WARNING: ([^"]+)"/g)].map(m => m[1]),
     };
   }).catch(e => { cache.delete(key); throw e; }));
@@ -332,12 +328,46 @@ async function show(r) {
   }
   const p = params(), f = n => n.toFixed(1);
   $("sBox").textContent = `${f(r.lid[0])} × ${f(r.lid[1])} × ${f(r.lid[2])}`;
-  $("sStack").textContent = `${f(p.card_count * p.card_thickness * (1 + p.worn_allowance / 100) + p.headroom)} mm`;
+  $("sStack").textContent = `${f(r.pocket[2])} mm`;
+  drawClearance(r, p);
   document.querySelectorAll(".warn").forEach(w => w.remove());
   r.warnings.forEach(w => {
     const d = document.createElement("div"); d.className = "warn"; d.textContent = "Heads up: " + w; $("report").append(d);
   });
   update();
+}
+
+// ---------- clearance diagram: SVG user units are millimetres, so both views share one true scale ----------
+function drawClearance(r, p) {
+  const [px, py, pd] = r.pocket, [bx, by, bh] = r.base;
+  const cl = Math.max(p.card_width, p.card_length), cw = Math.min(p.card_width, p.card_length);
+  const wall = (bx - px) / 2, floor = bh - pd, gap = (px - cl) / 2;
+  const deck = p.card_count * p.card_thickness, worn = deck * p.worn_allowance / 100, head = pd - deck - worn;
+  const fs = Math.max(by, bh) * 0.07, pad = fs * 3.2, f = n => n.toFixed(1);
+  const W = "fill:var(--line)", C = "fill:var(--accent)", T = `fill:var(--muted);font:${fs}px var(--body)`;
+  const rect = (x, y, w, h, s) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" style="${s}"/>`;
+  const text = (x, y, s, a = "middle") => `<text x="${x}" y="${y}" text-anchor="${a}" dominant-baseline="middle" style="${T}">${s}</text>`;
+  // top view
+  let s = rect(pad, pad, bx, by, W + ";rx:" + (wall + 2)) + rect(pad + wall, pad + wall, px, py, "fill:var(--panel)")
+    + rect(pad + wall + gap, pad + wall + gap, cl, cw, C)
+    + text(pad + bx / 2, pad - fs * 0.9, `${f(gap)} mm`) + text(pad + bx / 2, pad + by + fs * 0.9, `${f(gap)} mm`)
+    + text(pad - fs * 0.4, pad + by / 2, `${f(gap)}`, "end") + text(pad + bx + fs * 0.4, pad + by / 2, `${f(gap)}`, "start");
+  // section across the base, bottoms aligned with the top view
+  const x0 = pad * 2 + bx + fs * 2, y0 = pad + by - bh, ix = x0 + wall, iy = y0 + bh - floor;
+  s += rect(x0, y0, by, bh, W) + rect(ix, y0, py, pd, "fill:var(--panel)")
+    + rect(ix + gap, iy - deck, cw, deck, C) + rect(ix + gap, iy - deck - worn, cw, worn, C + ";opacity:.45")
+    + text(x0 - fs * 0.4, y0 + bh / 2, `${f(gap)}`, "end");
+  // bracket each band; labels are pushed apart (bottom up) so thin bands stay readable
+  const lx = x0 + by + fs * 0.6, st = `fill:none;stroke:var(--muted);stroke-width:${fs * 0.08}`;
+  let ly = Infinity;
+  for (const [y, h, label] of [[iy - deck, deck, `${f(deck)} mm deck`], [iy - deck - worn, worn, `+${f(worn)} mm worn (${p.worn_allowance}%)`], [y0, head, `${f(head)} mm headroom`]]) {
+    ly = Math.min(y + h / 2, ly - fs * 1.3);
+    s += `<path d="M${lx} ${y}h${fs * 0.4}v${h}h${-fs * 0.4}M${lx + fs * 0.4} ${y + h / 2}L${lx + fs * 1.2} ${ly}h${fs * 0.3}" style="${st}"/>`
+      + text(lx + fs * 1.7, ly, label, "start");
+  }
+  const svg = $("clearance");
+  svg.setAttribute("viewBox", `0 ${Math.min(pad - fs * 2, y0 - fs)} ${lx + fs * 14} ${pad + by + fs * 2 - Math.min(pad - fs * 2, y0 - fs)}`);
+  svg.innerHTML = s;
 }
 
 let lidMode = "solid", cut = "";

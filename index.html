@@ -103,7 +103,8 @@ main { display: grid; grid-template-rows: 1fr auto; gap: 16px; min-width: 0; min
           <label for="card_width">Width<span class="unit" data-unit="mm"><input id="card_width" type="number" step="0.1" min="20" max="200"></span></label>
           <label for="card_length">Length<span class="unit" data-unit="mm"><input id="card_length" type="number" step="0.1" min="20" max="200"></span></label>
           <label for="card_thickness">Thickness<span class="unit" data-unit="mm"><input id="card_thickness" type="number" step="0.01" min="0.1" max="2" value="0.32"></span></label>
-          <label for="card_count">Number of cards<input id="card_count" type="number" step="1" min="1" max="600"></label>        </div>
+          <label for="card_count">Number of cards<input id="card_count" type="number" step="1" min="1" max="600"></label>
+          <label for="headroom">Headroom<span class="unit" data-unit="mm"><input id="headroom" type="number" step="0.5" min="0" max="20" value="2.5"></span><span class="hint">Space above the deck</span></label>        </div>
       </section>
 
       <section class="card" style="margin-top:16px">
@@ -120,7 +121,7 @@ main { display: grid; grid-template-rows: 1fr auto; gap: 16px; min-width: 0; min
     </form>
     <p class="hint">Designed for PLA with a 0.4 mm nozzle. The files are already turned the right way up: base floor-down, lid top-down. No supports needed.</p>
     <p class="hint">Card sizes and counts come from the <a href="https://sleevekings.com" target="_blank" rel="noopener">Sleeve Kings</a> sleeve guide. Printings vary, so measure a card if the fit matters. Card counts don't include bonus or promotional cards that may come with a deck; add them to the number of cards if you want room for them.</p>
-    <p class="hint">Extra room is built in for worn cards, which stack thicker than new ones: 2.5 mm above the deck and 0.5 mm per side around the cards.</p>
+    <p class="hint">Headroom of 2.5 mm is a good default. Worn cards stack thicker than new ones, so a worn deck may need more. There's also 0.5 mm per side around the cards.</p>
   </aside>
 
   <main>
@@ -216,7 +217,7 @@ function params() {
   const name = $("name").value.trim();
   if (!/^[A-Za-z0-9 .,'&!?-]*$/.test(name)) throw new Error("The name can use letters, numbers, spaces and . , ' & ! ? -");
   const p = { name };
-  for (const k of CARD_FIELDS) {   // fit values use the .scad defaults
+  for (const k of [...CARD_FIELDS, "headroom"]) {   // other fit values use the .scad defaults
     const el = $(k), v = +el.value;
     if (el.value === "" || !Number.isFinite(v) || v < +el.min || v > +el.max)
       throw new Error(`${el.closest("label").firstChild.textContent.trim()} must be between ${el.min} and ${el.max}.`);

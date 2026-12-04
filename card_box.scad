@@ -15,7 +15,7 @@ text_size = 0;  // mm, 0 = auto fit
 deboss_depth = 0.6;
 
 /* [Fit - PLA calibration knobs] */
-card_gap = 1.0;        // per side around cards: worn cards fray, splay and print sizes are nominal
+card_gap = 0.5;        // per side around cards
 headroom = 1.0;        // fixed extra height above the stack
 worn_allowance = 5;    // % extra stack height: worn, bowed cards stack thicker than new ones
 slide_clearance = 0.2; // per side, lid inner to base outer

@@ -1,0 +1,4 @@
+*.stl
+*.zip
+__pycache__/
+.claude/settings.local.json

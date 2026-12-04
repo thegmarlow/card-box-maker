@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Card Box Maker</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+/* Layout: settings column on the left, live 3D model on the right with its report and downloads under it */
+:root {
+  --bg: #eef1f6; --panel: #ffffff; --fg: #1b2333; --muted: #5d6880; --line: #d6dce8;
+  --accent: #2f55c4; --accent-fg: #ffffff; --stage: #e2e7f0; --warn-bg: #fff4dc; --warn-fg: #7a5200;
+  --display: "Space Grotesk", system-ui, sans-serif; --body: "Inter", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg: #12151c; --panel: #1a1f29; --fg: #e6eaf2; --muted: #98a2b8; --line: #2c3342;
+  --accent: #7d9bff; --accent-fg: #0d1220; --stage: #161a22; --warn-bg: #3a2e12; --warn-fg: #f3d58a; color-scheme: dark } }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--fg); font: 14px/1.45 var(--body); }
+.app { min-height: 100%; display: grid; grid-template-columns: 340px 1fr; gap: 20px; padding: 20px; }
+aside { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+h1 { font: 700 24px/1.1 var(--display); margin: 0; }
+.sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+section.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: grid; gap: 12px; }
+h2 { font: 600 11px/1 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0; }
+label { display: grid; gap: 4px; font-size: 13px; font-weight: 500; }
+.hint { font-weight: 400; color: var(--muted); font-size: 12px; }
+input, select { font: inherit; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); width: 100%; }
+input:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.unit { position: relative; }
+.unit input { padding-right: 34px; font-variant-numeric: tabular-nums; }
+.unit::after { content: attr(data-unit); position: absolute; right: 9px; bottom: 8px; color: var(--muted); font-size: 12px; pointer-events: none; }
+.combo { position: relative; display: block; }
+#gameList { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none;
+  max-height: 320px; overflow-y: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgb(0 0 0 / .18); }
+#gameList li { padding: 6px 8px; border-radius: 5px; cursor: pointer; display: grid; gap: 1px; }
+#gameList li[aria-selected=true], #gameList li:hover { background: var(--bg); }
+#gameList li small { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+#gameList .none { color: var(--muted); cursor: default; }
+details summary { cursor: pointer; font-size: 13px; font-weight: 600; }
+details[open] summary { margin-bottom: 12px; }
+details .grid2 { margin-top: 2px; }
+.primary { font: 600 15px var(--body); padding: 11px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-fg); cursor: pointer; }
+.primary:disabled { opacity: .6; cursor: progress; }
+.error { color: #c0392b; font-size: 13px; }
+main { display: grid; grid-template-rows: 1fr auto; gap: 16px; min-width: 0; min-height: 0; }
+#stage { position: relative; background: var(--stage); border-radius: 10px; min-height: 420px; overflow: hidden; }
+#stage canvas { display: block; width: 100%; height: 100%; position: absolute; inset: 0; touch-action: none; }
+.overlay { position: absolute; left: 12px; right: 12px; top: 12px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; pointer-events: none; }
+.overlay > * { pointer-events: auto; }
+.pill { display: flex; align-items: center; gap: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: 12px; }
+.pill input[type=range] { width: 110px; padding: 0; accent-color: var(--accent); }
+.seg { display: flex; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 2px; }
+.seg button { font: 500 12px var(--body); border: 0; background: none; color: var(--fg); padding: 4px 10px; border-radius: 999px; cursor: pointer; }
+.seg button[aria-pressed=true] { background: var(--accent); color: var(--accent-fg); }
+.busy { position: absolute; inset: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--stage) 70%, transparent); font-weight: 600; }
+.tip { position: absolute; left: 12px; bottom: 10px; font-size: 12px; color: var(--muted); }
+.report { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) auto; gap: 12px; align-items: stretch; }
+.stat { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+.stat b { display: block; font: 500 17px/1.25 var(--display); font-variant-numeric: tabular-nums; }
+.stat span { font-size: 12px; color: var(--muted); }
+.downloads { display: flex; flex-direction: column; gap: 6px; justify-content: center; }
+.downloads { align-items: center; }
+.downloads .primary { padding: 10px 28px; white-space: nowrap; }
+.warn { grid-column: 1 / -1; background: var(--warn-bg); color: var(--warn-fg); border-radius: 8px; padding: 8px 12px; font-size: 13px; }
+@media (max-width: 900px) {
+  .app { grid-template-columns: 1fr; }
+  #stage { min-height: 60vh; }
+  .report { grid-template-columns: 1fr 1fr; }
+  .downloads { grid-column: 1 / -1; flex-direction: row; }
+  .downloads a { flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div>
+      <h1>Card Box Maker</h1>
+      <div class="sub">A two-part box with a slide-over lid that clicks shut. Pick your cards and export the files to print.</div>
+    </div>
+
+    <form id="form" novalidate>
+      <section class="card">
+        <h2>Cards</h2>
+        <label for="game">Game
+          <span class="combo">
+            <input id="game" role="combobox" aria-expanded="false" aria-controls="gameList" aria-autocomplete="list"
+                   placeholder="Search 10,000+ games, e.g. Flip 7" autocomplete="off" spellcheck="false">
+            <ul id="gameList" role="listbox" hidden></ul>
+          </span>
+          <span class="hint" id="gameHint">Type part of a name, then pick the card size. Games with several card sizes list each one.</span>
+        </label>
+        <div class="grid2">
+          <label for="card_width">Width<span class="unit" data-unit="mm"><input id="card_width" type="number" step="0.1" min="20" max="200"></span></label>
+          <label for="card_length">Length<span class="unit" data-unit="mm"><input id="card_length" type="number" step="0.1" min="20" max="200"></span></label>
+          <label for="card_thickness">Thickness<span class="unit" data-unit="mm"><input id="card_thickness" type="number" step="0.01" min="0.1" max="2" value="0.32"></span></label>
+          <label for="card_count">Number of cards<input id="card_count" type="number" step="1" min="1" max="600"></label>
+        </div>
+        <span class="hint">Thickness is an estimate. For an exact fit, measure 20 cards and divide by 20.</span>
+      </section>
+
+      <section class="card" style="margin-top:16px">
+        <h2>Name on lid</h2>
+        <label for="name">Text<input id="name" maxlength="24" placeholder="Optional, e.g. GAME NIGHT">
+          <span class="hint">Pressed 0.6 mm into the lid top. Letters, numbers and simple punctuation.</span>
+        </label>
+      </section>
+
+      <section class="card" style="margin-top:16px">
+        <details id="fitBox">
+          <summary>Fit and snap settings</summary>
+          <div class="grid2">
+            <label for="slide_clearance">Lid gap<span class="unit" data-unit="mm"><input id="slide_clearance" type="number" step="0.05" min="0" max="1" value="0.2"></span><span class="hint">Per side</span></label>
+            <label for="detent_interference">Snap overlap<span class="unit" data-unit="mm"><input id="detent_interference" type="number" step="0.05" min="0" max="1" value="0.3"></span><span class="hint">Higher = firmer</span></label>
+            <label for="card_gap">Card gap<span class="unit" data-unit="mm"><input id="card_gap" type="number" step="0.1" min="0" max="3" value="0.5"></span><span class="hint">Per side</span></label>
+            <label for="headroom">Headroom<span class="unit" data-unit="mm"><input id="headroom" type="number" step="0.1" min="0" max="10" value="0.6"></span><span class="hint">Above the stack</span></label>
+          </div>
+        </details>
+      </section>
+
+      <div style="display:grid;gap:8px;margin-top:16px">
+        <button class="primary" id="go" type="submit">Generate box</button>
+        <div class="error" id="err" role="alert"></div>
+      </div>
+    </form>
+    <p class="hint">Designed for PLA with a 0.4 mm nozzle and 0.2 mm layers. The files are already turned the right way up: base floor-down, lid top-down. No supports needed.</p>
+    <p class="hint">Card sizes and counts come from the <a href="https://sleevekings.com" target="_blank" rel="noopener">Sleeve Kings</a> sleeve guide. Printings vary, so measure a card if the fit matters.</p>
+  </aside>
+
+  <main>
+    <div id="stage">
+      <div class="overlay">
+        <label class="pill" for="lift">Lid lift <input id="lift" type="range" min="0" max="60" step="0.5" value="25"></label>
+        <div class="seg" role="group" aria-label="Lid display">
+          <button type="button" data-lid="solid" aria-pressed="true">Lid</button>
+          <button type="button" data-lid="ghost" aria-pressed="false">See-through</button>
+          <button type="button" data-lid="hide" aria-pressed="false">Hidden</button>
+        </div>
+        <div class="seg" role="group" aria-label="Section cut">
+          <button type="button" data-cut="" aria-pressed="true">No cut</button>
+          <button type="button" data-cut="snap" aria-pressed="false">Cut at snap</button>
+          <button type="button" data-cut="mid" aria-pressed="false">Cut lengthwise</button>
+        </div>
+      </div>
+      <div class="busy" id="busy" hidden>Rendering with OpenSCAD…</div>
+      <span class="tip">Drag to orbit · scroll to zoom · right-drag to pan</span>
+    </div>
+
+    <div class="report" id="report">
+      <div class="stat"><b id="sBox">–</b><span>Closed box, mm</span></div>
+      <div class="stat"><b id="sStack">–</b><span>Card stack height</span></div>
+      <div class="downloads">
+        <button id="export" class="primary" type="button" disabled>Export</button>
+        <span class="hint">Base and lid STLs in one .zip</span>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script type="module">
+import { zipSync } from "https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js";
+const $ = id => document.getElementById(id);
+const CARD_FIELDS = ["card_width", "card_length", "card_thickness", "card_count"];
+const FIT_FIELDS = ["slide_clearance", "detent_interference", "card_gap", "headroom"];
+let catalog = [], picked = null, matches = [], active = -1;   // catalog rows: [game, width, length, count]
+
+// ---------- game search ----------
+function pick(e) {
+  picked = e;
+  $("game").value = e[0];
+  $("card_width").value = e[1]; $("card_length").value = e[2]; $("card_count").value = e[3];
+  $("gameHint").textContent = `${e[1]} × ${e[2]} mm, ${e[3]} cards. Click Generate box to update the model.`;
+  closeList();
+}
+function closeList() { $("gameList").hidden = true; $("game").setAttribute("aria-expanded", "false"); active = -1; }
+function search(q) {
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  const hits = catalog.filter(e => { const n = e[0].toLowerCase(); return words.every(w => n.includes(w)); });
+  const ql = q.trim().toLowerCase();
+  hits.sort((a, b) => (b[0].toLowerCase().startsWith(ql) - a[0].toLowerCase().startsWith(ql)) || a[0].length - b[0].length);
+  return hits.slice(0, 40);
+}
+function renderList() {
+  const ul = $("gameList");
+  ul.replaceChildren(...(matches.length ? matches.map((e, i) => {
+    const li = document.createElement("li");
+    li.id = "opt" + i; li.setAttribute("role", "option"); li.setAttribute("aria-selected", i === active);
+    li.append(e[0], Object.assign(document.createElement("small"), { textContent: `${e[1]} × ${e[2]} mm · ${e[3]} cards` }));
+    li.addEventListener("mousedown", ev => { ev.preventDefault(); pick(e); });
+    return li;
+  }) : [Object.assign(document.createElement("li"), { className: "none", textContent: "No match. Type the sizes below instead." })]));
+  ul.hidden = false; $("game").setAttribute("aria-expanded", "true");
+  $("game").setAttribute("aria-activedescendant", active >= 0 ? "opt" + active : "");
+  if (active >= 0) $("opt" + active).scrollIntoView({ block: "nearest" });
+}
+$("game").addEventListener("input", () => { picked = null; matches = search($("game").value); active = -1; matches.length || $("game").value.trim() ? renderList() : closeList(); });
+$("game").addEventListener("keydown", ev => {
+  if ($("gameList").hidden) return;
+  if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+    ev.preventDefault(); active = Math.max(0, Math.min(matches.length - 1, active + (ev.key === "ArrowDown" ? 1 : -1))); renderList();
+  } else if (ev.key === "Enter" && matches.length) { ev.preventDefault(); pick(matches[Math.max(active, 0)]); }
+  else if (ev.key === "Escape") closeList();
+});
+$("game").addEventListener("blur", closeList);
+CARD_FIELDS.forEach(k => $(k).addEventListener("input", () => {
+  if (picked) $("gameHint").textContent = `Sizes edited from ${picked[0]}.`;
+}));
+
+function gameName() { return picked ? picked[0] : "card-box"; }
+
+// Values become OpenSCAD -D expressions, so check them before rendering.
+function params() {
+  const name = $("name").value.trim();
+  if (!/^[A-Za-z0-9 .,'&!?-]*$/.test(name)) throw new Error("The name can use letters, numbers, spaces and . , ' & ! ? -");
+  const p = { name };
+  for (const k of [...CARD_FIELDS, ...FIT_FIELDS]) {
+    const el = $(k), v = +el.value;
+    if (el.value === "" || !Number.isFinite(v) || v < +el.min || v > +el.max)
+      throw new Error(`${el.closest("label").firstChild.textContent.trim()} must be between ${el.min} and ${el.max}.`);
+    p[k] = v;
+  }
+  return p;
+}
+
+// ---------- rendering (OpenSCAD in WebAssembly, one worker per part, in parallel) ----------
+let source;   // card_box.scad text
+const cache = new Map();
+function renderPart(p, part) {
+  return new Promise((ok, fail) => {
+    const w = new Worker("worker.js", { type: "module" });
+    w.onmessage = ({ data }) => { w.terminate(); data.error ? fail(new Error(data.error + "\n" + data.log.slice(-500))) : ok(data); };
+    w.onerror = e => { w.terminate(); fail(new Error(e.message || "worker failed to load")); };
+    w.postMessage({ source, params: { ...p, part } });
+  });
+}
+async function build(p) {
+  const key = JSON.stringify(p);
+  if (!cache.has(key)) cache.set(key, Promise.all([renderPart(p, "base"), renderPart(p, "lid")]).then(([b, l]) => {
+    const num = "([\\d.]+)";
+    const dims = b.log.match(new RegExp(`Base ${num} x ${num} x ${num} \\| Lid ${num} x ${num} x ${num}`));
+    const snap = b.log.match(/at x ([\d.]+)/);
+    return {
+      base_stl: b.stl, lid_stl: l.stl, lid: dims.slice(4, 7).map(Number), snap_x: +snap[1],
+      warnings: [...b.log.matchAll(/ECHO: "WARNING: ([^"]+)"/g)].map(m => m[1]),
+    };
+  }).catch(e => { cache.delete(key); throw e; }));
+  return cache.get(key);
+}
+
+let firstRun = true;
+async function generate(e) {
+  e && e.preventDefault();
+  $("err").textContent = "";
+  $("go").disabled = true; $("export").disabled = true; $("busy").hidden = false;
+  $("busy").textContent = firstRun ? "Loading OpenSCAD (about 11 MB, first time only)…" : "Rendering with OpenSCAD…";
+  try {
+    await show(await build(params()));
+    firstRun = false;
+  } catch (err) {
+    $("err").textContent = "Could not generate the box. " + err.message;
+  } finally {
+    $("go").disabled = false; $("busy").hidden = true; $("export").disabled = !report;
+  }
+}
+$("form").addEventListener("submit", generate);
+
+// ---------- export: <name>-card-box.zip containing <name>-card-box/<name>-card-box-{base,lid}.stl ----------
+$("export").addEventListener("click", () => {
+  const stem = fileStem() + "-card-box";
+  const zip = zipSync({ [stem]: { [`${stem}-base.stl`]: report.base_stl, [`${stem}-lid.stl`]: report.lid_stl } });
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([zip], { type: "application/zip" })), download: `${stem}.zip` });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+});
+
+function fileStem() {
+  return ($("name").value.trim() || gameName().replace(/\(.*?\)/g, "")).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "card-box";
+}
+
+// ---------- 3D ----------
+const stage = $("stage");
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(devicePixelRatio);
+renderer.localClippingEnabled = true;
+stage.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(35, 1, 1, 5000);
+camera.up.set(0, 0, 1);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8890a0, 0.9));
+const sun = new THREE.DirectionalLight(0xffffff, 0.7); sun.position.set(80, -120, 200); scene.add(sun);
+const fill = new THREE.DirectionalLight(0xffffff, 0.3); fill.position.set(-120, 100, 60); scene.add(fill);
+const clip = new THREE.Plane(new THREE.Vector3(1, 0, 0), 1e6);
+const mat = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, side: THREE.DoubleSide, clippingPlanes: [clip], transparent: true });
+const baseMat = mat(0x3558c9), lidMat = mat(0x6f8be0);
+let base, lid, report, firstView = true;
+
+new ResizeObserver(() => {
+  renderer.setSize(stage.clientWidth, stage.clientHeight, false);
+  camera.aspect = stage.clientWidth / stage.clientHeight; camera.updateProjectionMatrix();
+}).observe(stage);
+
+const loader = new THREE.STLLoader();
+
+async function show(r) {
+  const [bg, lg] = [r.base_stl, r.lid_stl].map(s => loader.parse(s.slice().buffer));
+  [base, lid].forEach(m => m && (scene.remove(m), m.geometry.dispose()));
+  bg.computeVertexNormals(); lg.computeVertexNormals();
+  const lidH = r.lid[2];
+  lg.rotateX(Math.PI); lg.translate(0, 0, lidH);   // lid.stl is upside-down for printing
+  base = new THREE.Mesh(bg, baseMat); lid = new THREE.Mesh(lg, lidMat);
+  scene.add(base, lid);
+  report = r;
+  $("lift").max = Math.ceil(lidH * 1.5);
+  if (firstView) {
+    $("lift").value = Math.round(lidH * 0.9);
+    const s = Math.max(r.lid[0], r.lid[1]);
+    camera.position.set(s * 1.1, -s * 1.5, s * 1.2); controls.target.set(0, 0, lidH / 2); firstView = false;
+  }
+  const p = params(), f = n => n.toFixed(1);
+  $("sBox").textContent = `${f(r.lid[0])} × ${f(r.lid[1])} × ${f(r.lid[2])}`;
+  $("sStack").textContent = `${f(p.card_count * p.card_thickness)} mm`;
+  document.querySelectorAll(".warn").forEach(w => w.remove());
+  r.warnings.forEach(w => {
+    const d = document.createElement("div"); d.className = "warn"; d.textContent = "Heads up: " + w; $("report").append(d);
+  });
+  update();
+}
+
+let lidMode = "solid", cut = "";
+function update() {
+  if (!lid) return;
+  lid.position.z = +$("lift").value;
+  lid.visible = lidMode !== "hide";
+  lidMat.opacity = lidMode === "ghost" ? 0.35 : 1; lidMat.depthWrite = lidMode !== "ghost";
+  // "snap" cuts across the box through one snap ridge; "mid" cuts lengthwise down the middle
+  if (cut === "snap") { clip.normal.set(-1, 0, 0); clip.constant = report.snap_x; }
+  else if (cut === "mid") { clip.normal.set(0, -1, 0); clip.constant = 0; }
+  else { clip.normal.set(1, 0, 0); clip.constant = 1e6; }
+}
+
+document.querySelectorAll("[data-lid]").forEach(b => b.addEventListener("click", () => {
+  lidMode = b.dataset.lid; document.querySelectorAll("[data-lid]").forEach(o => o.setAttribute("aria-pressed", o === b)); update();
+}));
+document.querySelectorAll("[data-cut]").forEach(b => b.addEventListener("click", () => {
+  cut = b.dataset.cut; document.querySelectorAll("[data-cut]").forEach(o => o.setAttribute("aria-pressed", o === b)); update();
+}));
+$("lift").addEventListener("input", update);
+(function loop() { controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop); })();
+
+// ---------- start ----------
+Promise.all([fetch("catalog.json").then(r => r.json()), fetch("card_box.scad").then(r => r.text())]).then(([c, s]) => {
+  catalog = c; source = s;
+  pick(c.find(e => e[0].startsWith("Flip 7")) || c[0]);
+  generate();
+});
+</script>
+</body>
+</html>

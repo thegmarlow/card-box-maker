@@ -103,9 +103,7 @@ main { display: grid; grid-template-rows: 1fr auto; gap: 16px; min-width: 0; min
           <label for="card_width">Width<span class="unit" data-unit="mm"><input id="card_width" type="number" step="0.1" min="20" max="200"></span></label>
           <label for="card_length">Length<span class="unit" data-unit="mm"><input id="card_length" type="number" step="0.1" min="20" max="200"></span></label>
           <label for="card_thickness">Thickness<span class="unit" data-unit="mm"><input id="card_thickness" type="number" step="0.01" min="0.1" max="2" value="0.32"></span></label>
-          <label for="card_count">Number of cards<input id="card_count" type="number" step="1" min="1" max="600"></label>
-          <label for="worn_allowance">Extra stack height<span class="unit" data-unit="%"><input id="worn_allowance" type="number" step="1" min="0" max="30" value="5"></span><span class="hint">For worn cards</span></label>
-        </div>
+          <label for="card_count">Number of cards<input id="card_count" type="number" step="1" min="1" max="600"></label>        </div>
       </section>
 
       <section class="card" style="margin-top:16px">
@@ -122,7 +120,7 @@ main { display: grid; grid-template-rows: 1fr auto; gap: 16px; min-width: 0; min
     </form>
     <p class="hint">Designed for PLA with a 0.4 mm nozzle. The files are already turned the right way up: base floor-down, lid top-down. No supports needed.</p>
     <p class="hint">Card sizes and counts come from the <a href="https://sleevekings.com" target="_blank" rel="noopener">Sleeve Kings</a> sleeve guide. Printings vary, so measure a card if the fit matters. Card counts don't include bonus or promotional cards that may come with a deck; add them to the number of cards if you want room for them.</p>
-    <p class="hint">Extra room is built in for worn cards, which stack thicker than new ones: 1 mm on top plus the extra stack height you set. There's also 0.5 mm per side around the cards.</p>
+    <p class="hint">Extra room is built in for worn cards, which stack thicker than new ones: 2.5 mm above the deck and 0.5 mm per side around the cards.</p>
   </aside>
 
   <main>
@@ -166,7 +164,6 @@ main { display: grid; grid-template-rows: 1fr auto; gap: 16px; min-width: 0; min
 import { zipSync } from "https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js";
 const $ = id => document.getElementById(id);
 const CARD_FIELDS = ["card_width", "card_length", "card_thickness", "card_count"];
-const FIT_FIELDS = ["worn_allowance"];   // other fit values use the .scad defaults
 let catalog = [], picked = null, matches = [], active = -1;   // catalog rows: [game, width, length, count]
 
 // ---------- game search ----------
@@ -219,7 +216,7 @@ function params() {
   const name = $("name").value.trim();
   if (!/^[A-Za-z0-9 .,'&!?-]*$/.test(name)) throw new Error("The name can use letters, numbers, spaces and . , ' & ! ? -");
   const p = { name };
-  for (const k of [...CARD_FIELDS, ...FIT_FIELDS]) {
+  for (const k of CARD_FIELDS) {   // fit values use the .scad defaults
     const el = $(k), v = +el.value;
     if (el.value === "" || !Number.isFinite(v) || v < +el.min || v > +el.max)
       throw new Error(`${el.closest("label").firstChild.textContent.trim()} must be between ${el.min} and ${el.max}.`);
@@ -342,7 +339,7 @@ function drawClearance(r, p) {
   const [px, py, pd] = r.pocket, [bx, by, bh] = r.base;
   const cl = Math.max(p.card_width, p.card_length), cw = Math.min(p.card_width, p.card_length);
   const wall = (bx - px) / 2, floor = bh - pd, gap = (px - cl) / 2;
-  const deck = p.card_count * p.card_thickness, worn = deck * p.worn_allowance / 100, head = pd - deck - worn;
+  const deck = p.card_count * p.card_thickness, head = pd - deck;
   const fs = Math.max(by, bh) * 0.07, pad = fs * 3.2, f = n => n.toFixed(1);
   const W = "fill:var(--line)", C = "fill:var(--accent)", T = `fill:var(--muted);font:${fs}px var(--body)`;
   const rect = (x, y, w, h, s) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" style="${s}"/>`;
@@ -355,12 +352,12 @@ function drawClearance(r, p) {
   // section across the base, bottoms aligned with the top view
   const x0 = pad * 2 + bx + fs * 2, y0 = pad + by - bh, ix = x0 + wall, iy = y0 + bh - floor;
   s += rect(x0, y0, by, bh, W) + rect(ix, y0, py, pd, "fill:var(--panel)")
-    + rect(ix + gap, iy - deck, cw, deck, C) + rect(ix + gap, iy - deck - worn, cw, worn, C + ";opacity:.45")
+    + rect(ix + gap, iy - deck, cw, deck, C)
     + text(x0 - fs * 0.4, y0 + bh / 2, `${f(gap)}`, "end");
   // bracket each band; labels are pushed apart (bottom up) so thin bands stay readable
   const lx = x0 + by + fs * 0.6, st = `fill:none;stroke:var(--muted);stroke-width:${fs * 0.08}`;
   let ly = Infinity;
-  for (const [y, h, label] of [[iy - deck, deck, `${f(deck)} mm deck`], [iy - deck - worn, worn, `+${f(worn)} mm worn (${p.worn_allowance}%)`], [y0, head, `${f(head)} mm headroom`]]) {
+  for (const [y, h, label] of [[iy - deck, deck, `${f(deck)} mm deck`], [y0, head, `${f(head)} mm headroom`]]) {
     ly = Math.min(y + h / 2, ly - fs * 1.3);
     s += `<path d="M${lx} ${y}h${fs * 0.4}v${h}h${-fs * 0.4}M${lx + fs * 0.4} ${y + h / 2}L${lx + fs * 1.2} ${ly}h${fs * 0.3}" style="${st}"/>`
       + text(lx + fs * 1.7, ly, label, "start");

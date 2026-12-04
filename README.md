@@ -8,7 +8,7 @@ Everything runs in your browser: OpenSCAD compiled to WebAssembly renders the mo
 
 ## Printing
 
-Designed for PLA with a 0.4 mm nozzle. The STLs are already turned the right way up (base floor-down, lid top-down), and no supports are needed. The box leaves 0.5 mm per side around the cards and 1 mm on top, plus an **Extra stack height** for worn cards (5% by default) you can change. A to-scale diagram under the model shows the room on each side. Snap and lid fit values are set in `card_box.scad`.
+Designed for PLA with a 0.4 mm nozzle. The STLs are already turned the right way up (base floor-down, lid top-down), and no supports are needed. The box leaves 0.5 mm per side around the cards and 2.5 mm above the deck, which leaves room for worn cards. A to-scale diagram under the model shows the room on each side. Snap and lid fit values are set in `card_box.scad`.
 
 ## Files
 

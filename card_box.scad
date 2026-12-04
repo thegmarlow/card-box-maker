@@ -16,8 +16,7 @@ deboss_depth = 0.6;
 
 /* [Fit - PLA calibration knobs] */
 card_gap = 0.5;        // per side around cards
-headroom = 1.0;        // fixed extra height above the stack
-worn_allowance = 5;    // % extra stack height: worn, bowed cards stack thicker than new ones
+headroom = 2.5;        // extra height above the stack; worn, bowed cards stack thicker than new ones
 slide_clearance = 0.2; // per side, lid inner to base outer
 detent_interference = 0.5; // how far ridges overlap the lid wall; raise = tighter snap
 snap_preload = 0.15;   // how far the closed lid still presses the ridge; raise if it rattles, lower if it won't seat
@@ -38,7 +37,7 @@ cw = min(card_width, card_length); cl = max(card_width, card_length); ct = card_
 
 // ---------- derived geometry (X = card length, Y = card width) ----------
 pocket   = [cl + 2*card_gap, cw + 2*card_gap];
-pocket_d = cn*ct*(1 + worn_allowance/100) + headroom;
+pocket_d = cn*ct + headroom;
 base_h   = floor_t + pocket_d;
 r_pocket = 2;                                   // card corners are ~3 mm, so 2 clears them
 base_out = pocket + [2,2]*wall;    r_base = r_pocket + wall;

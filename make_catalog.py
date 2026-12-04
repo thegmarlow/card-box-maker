@@ -16,9 +16,10 @@ GENERIC = [  # name, width, length, count
     ("Generic: Tarot", 70, 120, 78),
 ]
 
-# Measured corrections where the sheet is wrong: game -> (width, length)
+# Corrections where the sheet is wrong: game -> [(name, width, length), ...] replacing that row
 FIXES = {
-    "Flip 7 (2024)": (57, 86),
+    # 1st edition is poker size; 2nd edition cards are ~57 x 87 (a measured deck was 57 x 86)
+    "Flip 7 (2024)": [("Flip 7 (1st edition)", 63, 88), ("Flip 7 (2nd edition)", 57, 87)],
 }
 
 
@@ -40,15 +41,16 @@ def main(src):
         game, count, w, l = r[0].strip(), num(r[1]), num(r[2]), num(r[3])
         if None in (count, w, l):
             continue
-        w, l = sorted(FIXES.get(game, (w, l)))
-        # boxable cards only: skip boards/tiles and absurd counts (the box would be > ~20 cm tall)
-        if not (20 <= w <= 200 and 20 <= l <= 200 and 1 <= count <= 600):
-            continue
-        key = (game.lower(), w, l, int(count))
-        if key in seen:
-            continue
-        seen.add(key)
-        out.append([game, f"{w:g}", f"{l:g}", int(count)])
+        for game, w, l in FIXES.get(game, [(game, w, l)]):
+            w, l = sorted((w, l))
+            # boxable cards only: skip boards/tiles and absurd counts (the box would be > ~20 cm tall)
+            if not (20 <= w <= 200 and 20 <= l <= 200 and 1 <= count <= 600):
+                continue
+            key = (game.lower(), w, l, int(count))
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append([game, f"{w:g}", f"{l:g}", int(count)])
     out[len(GENERIC):] = sorted(out[len(GENERIC):], key=lambda x: (x[0].lower(), float(x[1]), float(x[2])))
     # [[game, width_mm, length_mm, count], ...] loaded by index.html
     dst = Path(__file__).parent / "catalog.json"

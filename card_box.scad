@@ -20,6 +20,7 @@ headroom = 1.0;        // fixed extra height above the stack
 worn_allowance = 10;   // % extra stack height: worn, bowed cards stack ~10% thicker than new ones
 slide_clearance = 0.2; // per side, lid inner to base outer
 detent_interference = 0.5; // how far ridges overlap the lid wall; raise = tighter snap
+snap_preload = 0.15;   // how far the closed lid still presses the ridge; raise if it rattles, lower if it won't seat
 
 /* [Walls] */
 wall = 1.6;       // base wall (4 perimeters)
@@ -46,19 +47,25 @@ lid_out  = lid_in + [2,2]*lid_wall; r_lid = r_lid_in + lid_wall;
 lid_h    = base_h + lid_top;                    // lid ceiling rests on base rim, bottoms flush
 
 foot     = 0.4;                                 // elephant-foot chamfer on bed-side edges
-// ---- snaps: ridges on the base's long walls click into matching grooves inside the lid ----
-// Detents sit at the very bottom, so the ridge only rubs the lid in the last few mm of travel.
-// No slits: the lid's free bottom edge flexes along its length between the stiff corners. That bends
-// the wall along the print layers (PLA's strong direction), at roughly 0.3% strain for 0.5 mm.
-detent_z = 3.2;                                 // ridge centre above the bed; leaves ~1 mm catch lip under the groove
+// ---- snaps: wedge ridges on the base's long walls click into grooves inside the lid ----
+// Ridge profile (side view): 30 deg lead-in flank on top (easy to slide the lid on), a short crest,
+// then a 45 deg catch flank underneath. The lid's lip snaps off the crest onto the catch flank: that
+// sudden release is the click, and the steeper flank makes opening firmer than closing.
+// No rattle: the groove sits snap_preload above the ridge, so the catch flank still presses the lip
+// when closed. That 45 deg wedge pulls the lid down onto the base rim and pushes both long walls
+// out equally, centring it. The tapered ridge ends wedge the groove ends the same way, centring it
+// lengthwise. Everything else in the groove has clearance, so only the wedges touch.
+// No slits: the lid's free bottom edge flexes along its length between the stiff corners.
+// Prints without supports: the catch flank is a 45 deg overhang on the base, and the lid's groove
+// roof is 45 deg too (lid prints upside down).
 interf   = detent_interference;
 ridge_p  = slide_clearance + interf;            // ridge protrusion from base wall
-ridge_r  = 1.5;                                 // ridge arc radius; larger = broader, grippier bump
-// Groove = ridge profile grown by groove_clearance and dropped by groove_drop, so when closed the
-// ridge's top flank bears on the groove's top flank (pulls lid down onto the rim, no rattle) and
-// the wall relaxes to straight. Layer steps are 0.2 mm, so the drop is half a layer.
-groove_clearance = 0.1;
-groove_drop = 0.1;
+detent_z = 1.4;                                 // where the catch flank starts; lid lip below the groove ~1.75 mm
+crest    = 0.4;                                 // 2 layers; shorter = crisper click
+lead_k   = tan(60);                             // rise per mm of the 30 deg lead-in flank
+ridge_top = detent_z + ridge_p + crest + ridge_p*lead_k;
+groove_depth_gap = 0.1;                         // clearance past the crest
+groove_top_gap = 0.3;                           // clearance above the lead-in flank
 detent_len = 16;                                // longer ridge = more grip
 grip_r   = min(10, base_h*0.7);                 // lid finger notches (long sides)
 grip_fillet = 2;
@@ -68,7 +75,7 @@ edge_round = wall/2 - 0.05;                     // rounds the notched wall ends 
 
 echo(str("Cards: ", cw, "x", cl, " x", cn, " @", ct, " mm"));
 echo(str("Base ", base_out.x, " x ", base_out.y, " x ", base_h, " | Lid ", lid_out.x, " x ", lid_out.y, " x ", lid_h));
-echo(str("Snap: interference ", interf, " mm, at x ", detent_x));
+echo(str("Snap: interference ", interf, " mm, preload ", snap_preload, " mm, at x ", detent_x));
 
 // ---------- helpers ----------
 module rrect(size, r) offset(r) square([size.x - 2*r, size.y - 2*r], center=true);
@@ -89,19 +96,29 @@ module notch2d() for (sx=[-1,1]) {
   translate([sx*(base_out.x/2 + 5), 0]) square([10, 2*notch_r + 6], center=true);
 }
 
-// Pill-shaped ridge/groove: hull of two spheres whose centres sit (ridge_r - ridge_p) inside the
-// base wall, so the ridge stands ridge_p proud with an arc profile and domed ends.
-// grow > 0 and dz < 0 give the matching groove in the lid.
-module detents(grow=0, dz=0)
-  for (sx=[-1,1], sy=[-1,1]) translate([sx*detent_x, sy*(base_out.y/2 - (ridge_r - ridge_p)), detent_z + dz])
-    hull() for (dx=[-1,1]) translate([dx*(detent_len/2 - ridge_r), 0, 0]) sphere(ridge_r + grow);
+// Snap profiles in 2D: x = outward from the base's outer face, y = height. Extruded along the wall.
+module ridge2d() polygon([[-1, detent_z], [0, detent_z], [ridge_p, detent_z + ridge_p],
+  [ridge_p, detent_z + ridge_p + crest], [0, ridge_top], [-1, ridge_top]]);
+// groove: catch flank raised by snap_preload (the wedge), extra room everywhere else
+module groove2d() let(d = ridge_p + groove_depth_gap, z0 = detent_z + snap_preload, zt = detent_z + ridge_p + crest + groove_top_gap)
+  polygon([[-1, z0 - 1], [d, z0 + d], [d, zt], [-1, zt + (d + 1)*lead_k]]);
+module bar(len) rotate([90,0,90]) linear_extrude(len, center=true) children();
+// 45 deg tapered ends: hull of the full profile with a flush stub that is ridge_p longer each end
+module tapered(len, reach) hull() {
+  bar(len - 2*reach) children();
+  bar(len) intersection() { children(); translate([-1, -50]) square([1, 100]); }
+}
+// groove is snap_preload shorter each end so the tapered ends wedge too
+module snaps(groove=false) for (sx=[-1,1], m=[0,1]) mirror([0,m,0]) translate([sx*detent_x, base_out.y/2, 0])
+  if (groove) tapered(detent_len - 2*snap_preload, ridge_p + groove_depth_gap) groove2d();
+  else tapered(detent_len, ridge_p) ridge2d();
 
 // ---------- parts ----------
 module base() {
   difference() {
     union() {
       chbox(base_out, r_base, base_h, cb=foot, ct_=0.4); // top chamfer = lid lead-in
-      detents();                                         // added before the pocket cut so they never poke inside
+      snaps();                                           // added before the pocket cut so they never poke inside
     }
     translate([0,0,floor_t]) linear_extrude(pocket_d + 1) round_in(edge_round) { rrect(pocket, r_pocket); notch2d(); }
     // full-height card notches through both short ends and into the floor, to reach under the bottom card
@@ -118,7 +135,7 @@ module lid() {
       translate([0,0,-eps]) linear_extrude(eps) rrect(lid_in + [1.2,1.2], r_lid_in + 0.6);
       translate([0,0,0.6]) linear_extrude(eps) rrect(lid_in, r_lid_in);
     }
-    detents(groove_clearance, -groove_drop);
+    snaps(groove=true);
     // semicircular finger notches on both long sides, corners at the bottom edge filleted
     rotate([90,0,0]) linear_extrude(lid_out.y + 2, center=true) round_in(grip_fillet) {
       circle(grip_r);
@@ -135,6 +152,7 @@ if (part == "base") base();
 else if (part == "lid") translate([0,0,lid_h]) rotate([180,0,0]) lid();
 else if (part == "exploded") { base(); translate([0, lid_out.y + 10, 0]) lid(); }
 else if (part == "assembly") { base(); %lid(); }
-// fit check: closed lid vs base must be empty; section through a detent for inspection
+// fit check: closed lid vs base is only the snap wedge slivers (empty with snap_preload=0);
+// section through a snap for inspection
 else if (part == "overlap") intersection() { base(); lid(); }
 else if (part == "section") projection(cut=true) rotate([0,90,0]) translate([-detent_x,0,0]) { base(); lid(); }

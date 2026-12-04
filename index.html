@@ -118,6 +118,7 @@ main { display: grid; grid-template-rows: 1fr auto; gap: 16px; min-width: 0; min
           <div class="grid2">
             <label for="slide_clearance">Lid gap<span class="unit" data-unit="mm"><input id="slide_clearance" type="number" step="0.05" min="0" max="1" value="0.2"></span><span class="hint">Per side</span></label>
             <label for="detent_interference">Snap overlap<span class="unit" data-unit="mm"><input id="detent_interference" type="number" step="0.05" min="0" max="0.8" value="0.5"></span><span class="hint">Higher = firmer</span></label>
+            <label for="snap_preload">Snap preload<span class="unit" data-unit="mm"><input id="snap_preload" type="number" step="0.05" min="0" max="0.4" value="0.15"></span><span class="hint">Raise if it rattles</span></label>
             <label for="card_gap">Card gap<span class="unit" data-unit="mm"><input id="card_gap" type="number" step="0.1" min="0" max="3" value="1.0"></span><span class="hint">Per side</span></label>
             <label for="headroom">Headroom<span class="unit" data-unit="mm"><input id="headroom" type="number" step="0.1" min="0" max="10" value="1.0"></span><span class="hint">Above the stack</span></label>
             <label for="worn_allowance">Worn cards<span class="unit" data-unit="%"><input id="worn_allowance" type="number" step="1" min="0" max="30" value="10"></span><span class="hint">Extra stack height</span></label>
@@ -171,7 +172,7 @@ main { display: grid; grid-template-rows: 1fr auto; gap: 16px; min-width: 0; min
 import { zipSync } from "https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js";
 const $ = id => document.getElementById(id);
 const CARD_FIELDS = ["card_width", "card_length", "card_thickness", "card_count"];
-const FIT_FIELDS = ["slide_clearance", "detent_interference", "card_gap", "headroom", "worn_allowance"];
+const FIT_FIELDS = ["slide_clearance", "detent_interference", "snap_preload", "card_gap", "headroom", "worn_allowance"];
 let catalog = [], picked = null, matches = [], active = -1;   // catalog rows: [game, width, length, count]
 
 // ---------- game search ----------

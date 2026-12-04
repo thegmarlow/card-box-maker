@@ -16,6 +16,11 @@ GENERIC = [  # name, width, length, count
     ("Generic: Tarot", 70, 120, 78),
 ]
 
+# Measured corrections where the sheet is wrong: game -> (width, length)
+FIXES = {
+    "Flip 7 (2024)": (57, 86),
+}
+
 
 def num(s):
     try:
@@ -35,7 +40,7 @@ def main(src):
         game, count, w, l = r[0].strip(), num(r[1]), num(r[2]), num(r[3])
         if None in (count, w, l):
             continue
-        w, l = sorted((w, l))
+        w, l = sorted(FIXES.get(game, (w, l)))
         # boxable cards only: skip boards/tiles and absurd counts (the box would be > ~20 cm tall)
         if not (20 <= w <= 200 and 20 <= l <= 200 and 1 <= count <= 600):
             continue

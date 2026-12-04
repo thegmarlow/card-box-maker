@@ -102,7 +102,6 @@ main { display: grid; grid-template-rows: 1fr auto; gap: 16px; min-width: 0; min
           <label for="card_thickness">Thickness<span class="unit" data-unit="mm"><input id="card_thickness" type="number" step="0.01" min="0.1" max="2" value="0.32"></span></label>
           <label for="card_count">Number of cards<input id="card_count" type="number" step="1" min="1" max="600"></label>
         </div>
-        <span class="hint">Thickness is an estimate. For an exact fit, measure 20 cards and divide by 20.</span>
       </section>
 
       <section class="card" style="margin-top:16px">
@@ -131,8 +130,9 @@ main { display: grid; grid-template-rows: 1fr auto; gap: 16px; min-width: 0; min
         <div class="error" id="err" role="alert"></div>
       </div>
     </form>
-    <p class="hint">Designed for PLA with a 0.4 mm nozzle and 0.2 mm layers. The files are already turned the right way up: base floor-down, lid top-down. No supports needed.</p>
-    <p class="hint">Card sizes and counts come from the <a href="https://sleevekings.com" target="_blank" rel="noopener">Sleeve Kings</a> sleeve guide. Printings vary, so measure a card if the fit matters.</p>
+    <p class="hint">Designed for PLA with a 0.4 mm nozzle. The files are already turned the right way up: base floor-down, lid top-down. No supports needed.</p>
+    <p class="hint">Card sizes and counts come from the <a href="https://sleevekings.com" target="_blank" rel="noopener">Sleeve Kings</a> sleeve guide. Printings vary, so measure a card if the fit matters. Card counts don't include bonus or promotional cards that may come with a deck; add them to the number of cards if you want room for them.</p>
+    <p class="hint">Extra room is built in for worn cards, which fray and stack thicker than new ones: 1 mm per side around the cards, plus 10% of the deck height and 1 mm on top. Change it under Fit and snap settings.</p>
   </aside>
 
   <main>

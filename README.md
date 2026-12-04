@@ -8,7 +8,7 @@ Everything runs in your browser: OpenSCAD compiled to WebAssembly renders the mo
 
 ## Printing
 
-Designed for PLA with a 0.4 mm nozzle and 0.2 mm layers. The STLs are already turned the right way up (base floor-down, lid top-down), and no supports are needed. If the lid clicks too hard or too softly, adjust **Snap overlap** under *Fit and snap settings*. Worn decks stack thicker and wider than new ones; the defaults allow 10% extra height and 1 mm per side, and **Worn cards** and **Card gap** change that.
+Designed for PLA with a 0.4 mm nozzle. The STLs are already turned the right way up (base floor-down, lid top-down), and no supports are needed. If the lid clicks too hard or too softly, adjust **Snap overlap** under *Fit and snap settings*. Worn decks stack thicker and wider than new ones; the defaults allow 10% extra height and 1 mm per side, and **Worn cards** and **Card gap** change that.
 
 ## Files
 

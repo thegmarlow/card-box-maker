@@ -1,6 +1,6 @@
 # Card Box Maker
 
-Make a 3D-printable two-part box for a deck of cards: a base tray with finger notches, and a slide-over lid that clicks shut on flexible snap tabs. Pick a game (10,000+ card sizes), optionally add a name pressed into the lid, and export the base and lid STLs as one zip.
+Make a 3D-printable two-part box for a deck of cards: a base tray with finger notches, and a slide-over lid that clicks shut on snap ridges. Pick a game (10,000+ card sizes), optionally add a name pressed into the lid, and export the base and lid STLs as one zip.
 
 **Use it:** https://thegmarlow.github.io/card-box-maker/
 
@@ -8,7 +8,7 @@ Everything runs in your browser: OpenSCAD compiled to WebAssembly renders the mo
 
 ## Printing
 
-Designed for PLA with a 0.4 mm nozzle and 0.2 mm layers. The STLs are already turned the right way up (base floor-down, lid top-down), and no supports are needed. If the lid clicks too hard or too softly, adjust **Snap overlap** under *Fit and snap settings*.
+Designed for PLA with a 0.4 mm nozzle and 0.2 mm layers. The STLs are already turned the right way up (base floor-down, lid top-down), and no supports are needed. If the lid clicks too hard or too softly, adjust **Snap overlap** under *Fit and snap settings*. Worn decks stack thicker and wider than new ones; the defaults allow 10% extra height and 1 mm per side, and **Worn cards** and **Card gap** change that.
 
 ## Files
 

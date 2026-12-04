@@ -15,11 +15,11 @@ text_size = 0;  // mm, 0 = auto fit
 deboss_depth = 0.6;
 
 /* [Fit - PLA calibration knobs] */
-card_gap = 0.5;        // per side around cards
-headroom = 0.6;        // extra stack height (decks swell / vary)
+card_gap = 1.0;        // per side around cards: worn cards fray, splay and print sizes are nominal
+headroom = 1.0;        // fixed extra height above the stack
+worn_allowance = 10;   // % extra stack height: worn, bowed cards stack ~10% thicker than new ones
 slide_clearance = 0.2; // per side, lid inner to base outer
-detent_interference = 0.3; // how far ridges overlap the lid wall; raise = tighter snap
-max_strain = 0.006;        // cap on tab root strain; interference is reduced automatically to respect it
+detent_interference = 0.5; // how far ridges overlap the lid wall; raise = tighter snap
 
 /* [Walls] */
 wall = 1.6;       // base wall (4 perimeters)
@@ -37,7 +37,7 @@ cw = min(card_width, card_length); cl = max(card_width, card_length); ct = card_
 
 // ---------- derived geometry (X = card length, Y = card width) ----------
 pocket   = [cl + 2*card_gap, cw + 2*card_gap];
-pocket_d = cn*ct + headroom;
+pocket_d = cn*ct*(1 + worn_allowance/100) + headroom;
 base_h   = floor_t + pocket_d;
 r_pocket = 2;                                   // card corners are ~3 mm, so 2 clears them
 base_out = pocket + [2,2]*wall;    r_base = r_pocket + wall;
@@ -46,46 +46,29 @@ lid_out  = lid_in + [2,2]*lid_wall; r_lid = r_lid_in + lid_wall;
 lid_h    = base_h + lid_top;                    // lid ceiling rests on base rim, bottoms flush
 
 foot     = 0.4;                                 // elephant-foot chamfer on bed-side edges
-// ---- snap tabs: cantilevers in the lid wall, root at the slit tops, ridge load near the free tip ----
-// Detents sit at the very bottom: the ridge only touches the lid in the last ~3 mm of travel.
-// Tab bending stress runs across the print layers (lid prints top-down), PLA's weakest direction,
-// so peak root strain is capped at max_strain (~1/3 of printed PLA's ~1.8% yield) for fatigue life.
-tab_w    = 12;                                  // tab width between slits; wider = stronger, same strain
-detent_z = 2.6;                                 // ridge centre above the bed; leaves ~1 mm catch lip under the groove
-// At fixed strain, tab force = E·w·t²·ε/(6a): the SHORTEST arm that keeps full interference within
-// max_strain gives the firmest click. Full interference (0.3) stays large vs ~±0.1 print error.
-// Capped so a 4 mm solid band remains under the lid ceiling.
-tab_len  = min(base_h - 4, detent_z + sqrt(1.5*lid_wall*detent_interference/max_strain));
-slit_w   = 0.8;                                 // 2 extrusion widths, prints reliably
-slit_end_d = 1.6;                               // keyhole at slit top: lowers stress concentration at the tab root corners
-tab_arm  = tab_len - detent_z;                  // lever from root to ridge contact
-interf   = max(0, min(detent_interference, max_strain*tab_arm*tab_arm/(1.5*lid_wall))); // ε = 1.5·t·δ/a²
+// ---- snaps: ridges on the base's long walls click into matching grooves inside the lid ----
+// Detents sit at the very bottom, so the ridge only rubs the lid in the last few mm of travel.
+// No slits: the lid's free bottom edge flexes along its length between the stiff corners. That bends
+// the wall along the print layers (PLA's strong direction), at roughly 0.3% strain for 0.5 mm.
+detent_z = 3.2;                                 // ridge centre above the bed; leaves ~1 mm catch lip under the groove
+interf   = detent_interference;
 ridge_p  = slide_clearance + interf;            // ridge protrusion from base wall
-ridge_r  = 1.2;                                 // ridge arc radius; larger = flatter bump
+ridge_r  = 1.5;                                 // ridge arc radius; larger = broader, grippier bump
 // Groove = ridge profile grown by groove_clearance and dropped by groove_drop, so when closed the
 // ridge's top flank bears on the groove's top flank (pulls lid down onto the rim, no rattle) and
-// the tab relaxes to straight. Layer steps are 0.2 mm, so the drop is half a layer.
+// the wall relaxes to straight. Layer steps are 0.2 mm, so the drop is half a layer.
 groove_clearance = 0.1;
 groove_drop = 0.1;
-detent_len = 8;
+detent_len = 16;                                // longer ridge = more grip
 grip_r   = min(10, base_h*0.7);                 // lid finger notches (long sides)
 grip_fillet = 2;
-detent_x = max(cl/4, grip_r + grip_fillet + tab_w/2 + slit_w + 2); // two per long wall, clear of grip notches
+detent_x = max(cl/4, grip_r + grip_fillet + detent_len/2 + 2); // two per long wall, clear of grip notches
 notch_r  = min(11, cw/4);                       // base card notches (short ends, full height + into floor)
 edge_round = wall/2 - 0.05;                     // rounds the notched wall ends to a full bullnose
 
 echo(str("Cards: ", cw, "x", cl, " x", cn, " @", ct, " mm"));
 echo(str("Base ", base_out.x, " x ", base_out.y, " x ", base_h, " | Lid ", lid_out.x, " x ", lid_out.y, " x ", lid_h));
-// Snap estimate (rigid-root cantilever, conservative). E ~3.2 GPa printed PLA, mu ~0.3 PLA on PLA.
-// Pull-off peak: lid lip rides the ridge arc; at arc angle phi the tab is deflected d(phi) and the
-// wedge multiplies tab force by (mu + tan phi)/(1 - mu tan phi).
-tab_k = 3200*tab_w*pow(lid_wall,3)/(4*pow(tab_arm,3));   // N/mm at the ridge
-pull  = 4*tab_k*max([for (phi=[1:1:60]) let(d = ridge_r*cos(phi) - (ridge_r - interf))
-          if (d > 0) d*(0.3 + tan(phi))/(1 - 0.3*tan(phi))]);
-echo(str("Snap: tab arm ", tab_arm, " mm, interference ", interf, " mm, root strain ",
-         round(15000*lid_wall*interf/(tab_arm*tab_arm))/100, "%, ~", round(pull), " N to open/close, at x ", detent_x));
-// ponytail: short boxes (< ~18 mm) can't fit a long enough tab; they get a weak click. Fix would be a taller lid band.
-if (interf < detent_interference - 0.001) echo("WARNING: box is short, interference reduced to keep tab strain under max_strain (weaker click)");
+echo(str("Snap: interference ", interf, " mm, at x ", detent_x));
 
 // ---------- helpers ----------
 module rrect(size, r) offset(r) square([size.x - 2*r, size.y - 2*r], center=true);
@@ -116,12 +99,14 @@ module detents(grow=0, dz=0)
 // ---------- parts ----------
 module base() {
   difference() {
-    chbox(base_out, r_base, base_h, cb=foot, ct_=0.4);   // top chamfer = lid lead-in
+    union() {
+      chbox(base_out, r_base, base_h, cb=foot, ct_=0.4); // top chamfer = lid lead-in
+      detents();                                         // added before the pocket cut so they never poke inside
+    }
     translate([0,0,floor_t]) linear_extrude(pocket_d + 1) round_in(edge_round) { rrect(pocket, r_pocket); notch2d(); }
     // full-height card notches through both short ends and into the floor, to reach under the bottom card
     translate([0,0,-1]) linear_extrude(base_h + 2) round_in(edge_round) notch2d();
   }
-  detents();
 }
 
 module lid() {
@@ -134,12 +119,6 @@ module lid() {
       translate([0,0,0.6]) linear_extrude(eps) rrect(lid_in, r_lid_in);
     }
     detents(groove_clearance, -groove_drop);
-    // flex-tab slits either side of each groove, open at the bottom edge, keyhole ends to spread stress
-    for (sx=[-1,1], sy=[-1,1], dx=[-1,1])
-      translate([sx*detent_x + dx*(tab_w + slit_w)/2, sy*(lid_in.y + lid_wall)/2, 0]) {
-        translate([-slit_w/2, -(lid_wall + 2)/2, -1]) cube([slit_w, lid_wall + 2, tab_len + 1]);
-        translate([0,0,tab_len]) rotate([90,0,0]) cylinder(d=slit_end_d, h=lid_wall + 2, center=true, $fn=24);
-      }
     // semicircular finger notches on both long sides, corners at the bottom edge filleted
     rotate([90,0,0]) linear_extrude(lid_out.y + 2, center=true) round_in(grip_fillet) {
       circle(grip_r);

@@ -23,6 +23,10 @@ Designed for PLA with a 0.4 mm nozzle and 0.2 mm layers. The STLs are already tu
 
 Run locally with `python -m http.server 8765` and open http://localhost:8765 (the page can't be opened as a plain file).
 
+## License
+
+GPL-3.0-or-later, see `LICENSE`. The bundled font keeps its own license (SIL OFL 1.1).
+
 ## Credits
 
 - Card sizes and counts: [Sleeve Kings](https://sleevekings.com) sleeve guide. Printings vary, so measure a card if the fit matters.

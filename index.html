@@ -28,6 +28,7 @@ section.card { background: var(--panel); border: 1px solid var(--line); border-r
 h2 { font: 600 11px/1 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0; }
 label { display: grid; gap: 4px; font-size: 13px; font-weight: 500; }
 .hint { font-weight: 400; color: var(--muted); font-size: 12px; }
+.notes { margin: 0; padding-left: 18px; display: grid; gap: 2px; }
 input, select { font: inherit; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); width: 100%; }
 input:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -120,9 +121,11 @@ main { display: grid; grid-template-rows: 1fr auto; gap: 16px; min-width: 0; min
         <div class="error" id="err" role="alert"></div>
       </div>
     </form>
-    <p class="hint">PLA, 0.4 mm nozzle, no supports. Files are print-ready.</p>
-    <p class="hint">Sizes from <a href="https://sleevekings.com" target="_blank" rel="noopener">Sleeve Kings</a>; printings vary. Counts exclude promo cards.</p>
-    <p class="hint">8% headroom covers worn cards, rules and a few promos.</p>
+    <ul class="hint notes">
+      <li>PLA, 0.4 mm nozzle, no supports.</li>
+      <li>Sizes from <a href="https://sleevekings.com" target="_blank" rel="noopener">Sleeve Kings</a>; printings vary. Counts exclude promo cards.</li>
+      <li>8% headroom covers worn cards, rules and a few promos.</li>
+    </ul>
   </aside>
 
   <main>
